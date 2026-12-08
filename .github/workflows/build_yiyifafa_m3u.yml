@@ -1,0 +1,46 @@
+name: Build yiyifafa.m3u
+
+on:
+  push:
+    paths:
+      - 'fetch_yiyifafa.py'
+      - 'convert_yiyifafa.py'
+      - '.github/workflows/build_yiyifafa_m3u.yml'
+  schedule:
+    # 每周日 02:00 UTC = 北京时间 10:00，每 7 天一次
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch upstream playlist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 fetch_yiyifafa.py
+
+      - name: Convert to M3U
+        run: python3 convert_yiyifafa.py yiyifafa_src.txt .
+
+      - name: Commit result
+        run: |
+          rm -f yiyifafa_src.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add yiyifafa.m3u
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Update yiyifafa.m3u from upstream yiyifafa.txt"
+          git push
