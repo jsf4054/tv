@@ -4,6 +4,7 @@
 // 导入：映匣 → 设置 → 字幕 → 字幕来源 → 添加脚本地址（http/https，≤512 KB）。
 
 const site = 'https://subhd.tv';
+const ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 function decode(text) {
     return String(text || '')
@@ -67,7 +68,7 @@ const subtitleSource = {
         if (!queries.length) return [];
 
         const fetchPage = async (query) => {
-            const response = await $http.get(site + '/search/' + encodeURIComponent(query));
+            const response = await $http.get(site + '/search/' + encodeURIComponent(query), { headers: { 'User-Agent': ua } });
             if (!response.ok && response.status !== 200) {
                 if (response.status === 403 || response.status === 503) throw new SubtitleError('blocked', 'SubHD 拒绝了这次请求（可能是访问频率或网络）');
                 throw SubtitleError.from(response, 'SubHD 搜索');
@@ -116,7 +117,7 @@ const subtitleSource = {
         const sid = info?.sid || candidate?.key;
         if (!sid) throw new SubtitleError('downloadFailed', 'SubHD 没有这条字幕的编号');
         const response = await $http.post(site + '/api/sub/prepare-download', { sid }, {
-            headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Requested-With': 'XMLHttpRequest' },
+            headers: { 'User-Agent': ua, 'Content-Type': 'application/json; charset=utf-8', 'X-Requested-With': 'XMLHttpRequest', 'Origin': site, 'Referer': site + '/a/' + sid },
         });
         let answer;
         try { answer = response.json(); } catch { throw SubtitleError.from(response, 'SubHD 下载准备'); }
